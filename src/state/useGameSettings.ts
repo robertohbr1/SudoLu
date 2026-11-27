@@ -3,6 +3,21 @@ import { GamePreferenceSettings, INITIAL_GAME_SETTINGS } from '../types/settings
 
 const STORAGE_KEY = 'sudolu_preferences_v1';
 
+interface ThemeChangeMessage {
+  readonly type: 'theme-change';
+  readonly isDarkMode: boolean;
+}
+
+interface WebView2HostBridge {
+  postMessage(message: ThemeChangeMessage): void;
+}
+
+interface WindowWithWebView2 extends Window {
+  readonly chrome?: {
+    readonly webview?: WebView2HostBridge;
+  };
+}
+
 /**
  * Loads preferences from localStorage with fallback to defaults.
  */
@@ -36,6 +51,11 @@ export function useGameSettings() {
     } else {
       document.documentElement.classList.remove('dark');
     }
+
+    (window as WindowWithWebView2).chrome?.webview?.postMessage({
+      type: 'theme-change',
+      isDarkMode: settings.isDarkMode,
+    });
   }, [settings.isDarkMode]);
 
   const updateSetting = <K extends keyof GamePreferenceSettings>(

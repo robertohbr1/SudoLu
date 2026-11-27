@@ -7,7 +7,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript)
 ![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-38BDF8?style=flat-square&logo=tailwindcss)
-![Vitest](https://img.shields.io/badge/Vitest-45%20testes-6E9F18?style=flat-square&logo=vitest)
+![Vitest](https://img.shields.io/badge/Vitest-55%20testes-6E9F18?style=flat-square&logo=vitest)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
 **Uma experiência de Sudoku completa para PC — com geração de puzzles, candidatos automáticos, anotações manuais, atalhos de teclado, tema escuro e muito mais.**
@@ -124,17 +124,24 @@ src/
 │   └── tutorialHelpers.ts         # Lógica pura de navegação e demonstração do tutorial
 ├── App.tsx
 └── main.tsx
+desktop/
+├── SudoLu.Desktop.csproj          # Projeto WinForms + WebView2 (.NET 10)
+├── Program.cs                     # Ponto de entrada com controle de instância única
+├── MainForm.cs                    # Janela nativa, host virtual (sudolu.local) e isolamento de navegação
+└── WindowThemeHelper.cs           # Barra de título e cor de fundo inicial sincronizadas com o tema
 tests/
 ├── autoFillEngine.test.ts
 ├── boardGenerator.test.ts
 ├── boardSolver.test.ts
 ├── candidateEvaluator.test.ts
+├── difficultyConfirmModal.test.ts
 ├── gameEngine.test.ts
 ├── moveComposer.test.ts
+├── sudokuCellHighlight.test.ts
 ├── tutorialHelpers.test.ts
 └── validator.test.ts
-iniciar-sudolu.bat                 # Inicializador rápido para Windows (servidor + navegador padrão)
-create-shortcut.ps1                # Script de criação do atalho na Área de Trabalho (suporta OneDrive)
+iniciar-sudolu.bat                 # Inicializador rápido para Windows (executa release\SudoLu.exe sem abrir browser)
+create-shortcut.ps1                # Script de criação do atalho na Área de Trabalho apontando para SudoLu.exe
 sudolu.ico                         # Ícone do aplicativo para Windows
 ```
 
@@ -143,10 +150,11 @@ sudolu.ico                         # Ícone do aplicativo para Windows
 ## 🚀 Como Rodar Localmente
 
 ### Pré-requisitos
-- **Node.js** ≥ 18
-- **npm** ≥ 9
+- **Node.js** ≥ 18 e **npm** ≥ 9
+- **Windows 10/11** com **Microsoft Edge WebView2 Runtime** (já incluso no Windows 11 e atualizado via Edge no Windows 10)
+- **.NET 10 Desktop Runtime** (para executar `release\SudoLu.exe`) e **.NET 10 SDK** (apenas para compilar o executável desktop)
 
-### Instalação e Execução
+### Aplicativo Desktop Nativo no Windows (Recomendado)
 
 ```bash
 # Clonar o repositório
@@ -156,25 +164,22 @@ cd SudoLu
 # Instalar dependências
 npm install
 
-# Iniciar o servidor de desenvolvimento
+# Gerar build de produção (web + desktop em release\SudoLu.exe)
+npm run build:desktop
+
+# Criar atalho na Área de Trabalho apontando diretamente para release\SudoLu.exe
+powershell -ExecutionPolicy Bypass -File .\create-shortcut.ps1
+```
+
+Depois disso, abra o jogo instantaneamente pelo atalho **SudoLu** na Área de Trabalho, executando `release\SudoLu.exe` ou rodando [`iniciar-sudolu.bat`](iniciar-sudolu.bat) (que compila automaticamente caso `release\SudoLu.exe` ainda não exista).
+
+### Modo Desenvolvimento Web
+
+```bash
+# Iniciar o servidor de desenvolvimento Vite
 npm run dev
 # Acesse: http://localhost:5173
 ```
-
-### ⚡ Execução Rápida no Windows (Atalho na Área de Trabalho)
-
-Para iniciar o jogo diretamente como um aplicativo no Windows:
-
-1. **Gerar o atalho no Desktop**:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\create-shortcut.ps1
-   ```
-   *Cria automaticamente o atalho com ícone personalizado na Área de Trabalho (compatível com pastas locais e sincronizadas via OneDrive).*
-
-2. **Iniciar o jogo**:
-   Dê um duplo-clique no atalho **SudoLu** na Área de Trabalho ou execute [`iniciar-sudolu.bat`](iniciar-sudolu.bat).
-   - Inicia o servidor local Vite e abre uma janela no seu navegador padrão em `http://localhost:5173`.
-   - Se o servidor já estiver ativo, detecta automaticamente e apenas abre uma nova aba no navegador sem duplicar o processo.
 
 ### Outros Comandos
 
@@ -182,10 +187,13 @@ Para iniciar o jogo diretamente como um aplicativo no Windows:
 # Executar todos os testes unitários
 npm test
 
-# Gerar build de produção
+# Gerar apenas o build web de produção (dist/)
 npm run build
 
-# Pré-visualizar o build de produção
+# Gerar o aplicativo desktop completo (dist/ + release/SudoLu.exe)
+npm run build:desktop
+
+# Pré-visualizar o build web de produção
 npm run preview
 ```
 
@@ -193,20 +201,22 @@ npm run preview
 
 ## 🧪 Testes
 
-O projeto conta com **45 testes unitários** automatizados com Vitest:
+O projeto conta com **55 testes unitários** automatizados com Vitest:
 
 ```
-✓ tests/boardSolver.test.ts        (5 testes)
-✓ tests/boardGenerator.test.ts     (3 testes)
-✓ tests/gameEngine.test.ts         (13 testes)
-✓ tests/moveComposer.test.ts       (6 testes)
-✓ tests/autoFillEngine.test.ts     (6 testes)
-✓ tests/tutorialHelpers.test.ts    (5 testes)
-✓ tests/candidateEvaluator.test.ts (4 testes)
-✓ tests/validator.test.ts          (3 testes)
+✓ tests/boardSolver.test.ts            (8 testes)
+✓ tests/boardGenerator.test.ts         (3 testes)
+✓ tests/gameEngine.test.ts             (13 testes)
+✓ tests/moveComposer.test.ts           (6 testes)
+✓ tests/autoFillEngine.test.ts         (6 testes)
+✓ tests/sudokuCellHighlight.test.ts    (5 testes)
+✓ tests/tutorialHelpers.test.ts        (5 testes)
+✓ tests/candidateEvaluator.test.ts     (4 testes)
+✓ tests/validator.test.ts              (3 testes)
+✓ tests/difficultyConfirmModal.test.ts (2 testes)
 
-Test Files  8 passed (8)
-     Tests  45 passed (45)
+Test Files  10 passed (10)
+     Tests  55 passed (55)
 ```
 
 ---
@@ -221,6 +231,7 @@ Test Files  8 passed (8)
 | [Tailwind CSS 3](https://tailwindcss.com) | Estilização utilitária |
 | [Lucide React](https://lucide.dev) | Ícones |
 | [canvas-confetti](https://github.com/catdad/canvas-confetti) | Animação de vitória |
+| [.NET 10 + WebView2](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) | Host desktop nativo para Windows (`SudoLu.exe`) |
 | [Vitest](https://vitest.dev) | Testes unitários |
 
 ---

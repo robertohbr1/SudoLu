@@ -1,19 +1,30 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Header } from './components/Header';
 import { DifficultySelector } from './components/DifficultySelector';
 import { StatsBar } from './components/StatsBar';
 import { SudokuBoard } from './components/SudokuBoard';
 import { ActionToolbar } from './components/ActionToolbar';
 import { NumberKeypad } from './components/NumberKeypad';
-import { SettingsModal } from './components/SettingsModal';
-import { VictoryModal } from './components/VictoryModal';
-import { DifficultyConfirmModal } from './components/DifficultyConfirmModal';
-import { TutorialModal } from './components/tutorial/TutorialModal';
 import { useGameSettings } from './state/useGameSettings';
 import { useSudokuGame } from './state/useSudokuGame';
 import { useKeyboardShortcuts } from './utils/keyboardShortcuts';
 import { DifficultyLevel } from './types/sudoku.types';
 import { hasUserEnteredDigits } from './engine/gameEngine';
+
+const SettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal }))
+);
+const VictoryModal = lazy(() =>
+  import('./components/VictoryModal').then((m) => ({ default: m.VictoryModal }))
+);
+const TutorialModal = lazy(() =>
+  import('./components/tutorial/TutorialModal').then((m) => ({ default: m.TutorialModal }))
+);
+const DifficultyConfirmModal = lazy(() =>
+  import('./components/DifficultyConfirmModal').then((m) => ({
+    default: m.DifficultyConfirmModal,
+  }))
+);
 
 export const App: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -143,34 +154,44 @@ export const App: React.FC = () => {
         </div>
       </div>
 
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        settings={settings}
-        onUpdateSetting={updateSetting}
-        onToggleSetting={toggleSetting}
-        onClose={() => setIsSettingsOpen(false)}
-      />
+      <Suspense fallback={null}>
+        {isSettingsOpen && (
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            settings={settings}
+            onUpdateSetting={updateSetting}
+            onToggleSetting={toggleSetting}
+            onClose={() => setIsSettingsOpen(false)}
+          />
+        )}
 
-      <VictoryModal
-        isOpen={isVictoryOpen}
-        difficulty={game.difficulty}
-        timerSeconds={game.timerSeconds}
-        mistakesCount={game.mistakesCount}
-        onPlayAgain={() => game.startNewGame(game.difficulty)}
-        onClose={() => setIsVictoryDismissed(true)}
-      />
+        {isVictoryOpen && (
+          <VictoryModal
+            isOpen={isVictoryOpen}
+            difficulty={game.difficulty}
+            timerSeconds={game.timerSeconds}
+            mistakesCount={game.mistakesCount}
+            onPlayAgain={() => game.startNewGame(game.difficulty)}
+            onClose={() => setIsVictoryDismissed(true)}
+          />
+        )}
 
-      <TutorialModal
-        isOpen={isTutorialOpen}
-        onClose={() => setIsTutorialOpen(false)}
-      />
+        {isTutorialOpen && (
+          <TutorialModal
+            isOpen={isTutorialOpen}
+            onClose={() => setIsTutorialOpen(false)}
+          />
+        )}
 
-      <DifficultyConfirmModal
-        isOpen={pendingDifficulty !== null}
-        targetDifficulty={pendingDifficulty}
-        onConfirm={handleConfirmDifficultyChange}
-        onCancel={handleCancelDifficultyChange}
-      />
+        {pendingDifficulty !== null && (
+          <DifficultyConfirmModal
+            isOpen={pendingDifficulty !== null}
+            targetDifficulty={pendingDifficulty}
+            onConfirm={handleConfirmDifficultyChange}
+            onCancel={handleCancelDifficultyChange}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };
