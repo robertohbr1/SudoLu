@@ -111,10 +111,13 @@ export const SudokuCell: React.FC<SudokuCellProps> = ({
   return (
     <button
       onClick={() => onClick(cell.row, cell.col)}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        onContextMenu(cell.row, cell.col);
+      onMouseDown={(event) => {
+        if (event.button === 2) {
+          event.preventDefault();
+          onContextMenu(cell.row, cell.col);
+        }
       }}
+      onContextMenu={(event) => event.preventDefault()}
       className={`relative w-full aspect-square flex items-center justify-center transition-colors duration-100 focus:outline-none select-none border border-slate-200/70 dark:border-slate-800/70 ${bgClass}`}
     >
       {cell.currentValue !== 0 ? (

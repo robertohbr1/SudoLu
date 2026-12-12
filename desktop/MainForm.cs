@@ -113,7 +113,17 @@ internal sealed class MainForm : Form
             core.NewWindowRequested += HandleNewWindowRequested;
             core.WebMessageReceived += HandleWebMessageReceived;
 
-            _webView.Source = new Uri(AppUrl);
+            try
+            {
+                await core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.DiskCache);
+            }
+            catch
+            {
+                // Ignore cache-clear errors so startup proceeds cleanly.
+            }
+
+            long cacheVersion = File.GetLastWriteTimeUtc(Path.Combine(webRoot, "index.html")).Ticks;
+            _webView.Source = new Uri($"{AppUrl}?v={cacheVersion}");
         }
         catch (WebView2RuntimeNotFoundException)
         {
