@@ -22,6 +22,7 @@ import {
   applyUndoMove,
   applyRedoMove,
   cloneBoardMatrix,
+  resolveRightClickCandidateDigit,
 } from '../engine/gameEngine';
 import {
   ComposedMove,
@@ -250,6 +251,31 @@ export function useSudokuGame(settings: GamePreferenceSettings) {
     ]
   );
 
+  // Handles right-clicking a cell to toggle the active digit's note without Pencil mode
+  const handleCellContextMenu = useCallback(
+    (row: number, col: number) => {
+      const targetDigit = resolveRightClickCandidateDigit({
+        board,
+        selectedDigit,
+        selectedCell,
+        isWon,
+        isEraserMode,
+        allowManualCandidateEdit: settings.allowManualCandidateEdit,
+      });
+      if (targetDigit === null) return;
+      toggleCandidateInCell(row, col, targetDigit);
+    },
+    [
+      board,
+      selectedDigit,
+      selectedCell,
+      isWon,
+      isEraserMode,
+      settings.allowManualCandidateEdit,
+      toggleCandidateInCell,
+    ]
+  );
+
   // Handles digit selection from keypad
   const handleDigitInput = useCallback(
     (digit: SudokuDigit) => {
@@ -456,6 +482,7 @@ export function useSudokuGame(settings: GamePreferenceSettings) {
     setIsPencilMode,
     setIsEraserMode,
     handleCellClick,
+    handleCellContextMenu,
     handleDigitInput,
     handleKeyboardDigitInput,
     handleErase,

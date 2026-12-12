@@ -2,7 +2,10 @@ import React from 'react';
 import { CellCoordinate, SudokuBoardMatrix, SudokuDigit } from '../types/sudoku.types';
 import { GamePreferenceSettings } from '../types/settings.types';
 import { areCellsPeers } from '../engine/validator';
+import { resolveActiveDigit } from '../engine/gameEngine';
 import { SudokuCell } from './SudokuCell';
+
+export { resolveActiveDigit };
 
 interface SudokuBoardProps {
   readonly board: SudokuBoardMatrix;
@@ -10,24 +13,7 @@ interface SudokuBoardProps {
   readonly selectedDigit: SudokuDigit | null;
   readonly settings: GamePreferenceSettings;
   readonly onCellClick: (row: number, col: number) => void;
-}
-
-/**
- * Determina qual dígito (1-9) está ativo para destaque no tabuleiro e nas anotações.
- *
- * @example
- * resolveActiveDigit(5, null, board) // => 5
- */
-export function resolveActiveDigit(
-  selectedDigit: SudokuDigit | null,
-  selectedCell: CellCoordinate | null,
-  board: SudokuBoardMatrix
-): SudokuDigit | null {
-  if (selectedCell) {
-    const val = board[selectedCell.row][selectedCell.col].currentValue;
-    if (val !== 0) return val as SudokuDigit;
-  }
-  return selectedDigit;
+  readonly onCellContextMenu: (row: number, col: number) => void;
 }
 
 export const SudokuBoard: React.FC<SudokuBoardProps> = ({
@@ -36,11 +22,15 @@ export const SudokuBoard: React.FC<SudokuBoardProps> = ({
   selectedDigit,
   settings,
   onCellClick,
+  onCellContextMenu,
 }) => {
   const activeDigit = resolveActiveDigit(selectedDigit, selectedCell, board);
 
   return (
-    <div className="w-full max-w-[500px] aspect-square mx-auto bg-slate-400 dark:bg-slate-700 p-1.5 rounded-2xl shadow-xl border-2 border-slate-400 dark:border-slate-700">
+    <div
+      onContextMenu={(event) => event.preventDefault()}
+      className="w-full max-w-[500px] aspect-square mx-auto bg-slate-400 dark:bg-slate-700 p-1.5 rounded-2xl shadow-xl border-2 border-slate-400 dark:border-slate-700"
+    >
       <div className="grid grid-cols-3 grid-rows-3 gap-1.5 w-full h-full bg-slate-400 dark:bg-slate-700 rounded-xl overflow-hidden">
         {[0, 1, 2].map((boxRow) =>
           [0, 1, 2].map((boxCol) => (
@@ -70,6 +60,7 @@ export const SudokuBoard: React.FC<SudokuBoardProps> = ({
                       activeDigit={activeDigit}
                       settings={settings}
                       onClick={onCellClick}
+                      onContextMenu={onCellContextMenu}
                     />
                   );
                 })

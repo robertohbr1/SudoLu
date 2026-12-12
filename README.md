@@ -7,7 +7,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript)
 ![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-38BDF8?style=flat-square&logo=tailwindcss)
-![Vitest](https://img.shields.io/badge/Vitest-55%20testes-6E9F18?style=flat-square&logo=vitest)
+![Vitest](https://img.shields.io/badge/Vitest-59%20testes-6E9F18?style=flat-square&logo=vitest)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
 **Uma experiência de Sudoku completa para PC — com geração de puzzles, candidatos automáticos, anotações manuais, atalhos de teclado, tema escuro e muito mais.**
@@ -38,6 +38,7 @@ O SudoLu conta com um assistente visual completo para ensinar as regras e estrat
 | **Auto-Candidatos** | Exibe em tempo real todos os números matematicamente válidos em cada célula vazia |
 | **Anotações Manuais (Lápis)** | Adicione ou remova candidatos individualmente com o Modo Lápis |
 | **Auto-Notas** | Preenche automaticamente todas as células vazias com seus candidatos válidos em um clique (totalmente reversível via Desfazer) |
+| **Botão Direito (Atalho de Nota)** | Clique com o botão direito em qualquer célula vazia para ligar/desligar a anotação do número selecionado sem precisar ativar o modo Lápis (com suporte a Desfazer/Refazer e cascata) |
 | **Alto Contraste e Legibilidade** | Tipografia encorpada e cores calibradas para visualização cristalina no fundo branco e modo escuro, mantendo as anotações visíveis mesmo com filtro ativo |
 | **Destaque Dinâmico de Candidatos** | Ao selecionar um número no teclado ou tabuleiro, ele e suas ocorrências nas auto-notas recebem badges circulares azuis destacados |
 | **Destaque Visual de Nota Única** | Células com apenas 1 candidato restante recebem um destaque verde esmeralda de alto contraste para localização visual instantânea |
@@ -47,7 +48,7 @@ O SudoLu conta com um assistente visual completo para ensinar as regras e estrat
 ### 🖱️ Modos de Entrada
 | Modo | Comportamento |
 |------|---------------|
-| **Dígito Primeiro** *(padrão)* | Selecione um número (1–9) → clique nas células para preencher rapidamente em série, sem manter células selecionadas |
+| **Dígito Primeiro** *(padrão)* | Selecione um número (1–9) → clique nas células para preencher rapidamente em série, ou use o botão direito do mouse para ligar/desligar a nota daquele número sem ativar o Lápis |
 | **Célula Primeiro** | Selecione uma célula → insira o dígito pelo teclado ou keypad |
 
 ### ⌨️ Atalhos de Teclado para PC
@@ -201,13 +202,13 @@ npm run preview
 
 ## 🧪 Testes
 
-O projeto conta com **55 testes unitários** automatizados com Vitest:
+O projeto conta com **59 testes unitários** automatizados com Vitest:
 
 ```
 ✓ tests/boardSolver.test.ts            (8 testes)
 ✓ tests/boardGenerator.test.ts         (3 testes)
-✓ tests/gameEngine.test.ts             (13 testes)
-✓ tests/moveComposer.test.ts           (6 testes)
+✓ tests/gameEngine.test.ts             (16 testes)
+✓ tests/moveComposer.test.ts           (7 testes)
 ✓ tests/autoFillEngine.test.ts         (6 testes)
 ✓ tests/sudokuCellHighlight.test.ts    (5 testes)
 ✓ tests/tutorialHelpers.test.ts        (5 testes)
@@ -216,7 +217,7 @@ O projeto conta com **55 testes unitários** automatizados com Vitest:
 ✓ tests/difficultyConfirmModal.test.ts (2 testes)
 
 Test Files  10 passed (10)
-     Tests  55 passed (55)
+     Tests  59 passed (59)
 ```
 
 ---

@@ -10,7 +10,9 @@ import {
   applySingleCandidateAutoFill,
   evaluateRemainingDigits,
   hasUserEnteredDigits,
+  resolveRightClickCandidateDigit,
 } from '../src/engine/gameEngine';
+import { composeFillAllNotesMove } from '../src/engine/moveComposer';
 import { SudokuPuzzlePackage } from '../src/types/sudoku.types';
 
 function createDummyPuzzlePackage(): SudokuPuzzlePackage {
@@ -216,5 +218,133 @@ describe('gameEngine', () => {
     // User enters a manual note
     board[2][2] = { ...board[2][2], isGiven: false, manualCandidates: new Set([4]) };
     expect(hasUserEnteredDigits(board)).toBe(true);
+  });
+
+  it('resolves right-click candidate digit in digit-first and cell-first modes', () => {
+    const pkg = createDummyPuzzlePackage();
+    const board = createInitialCellMatrix(pkg);
+    board[0][0] = { ...board[0][0], currentValue: 6 };
+
+    // digit-first (no selected cell) uses selectedDigit
+    expect(
+      resolveRightClickCandidateDigit({
+        board,
+        selectedDigit: 4,
+        selectedCell: null,
+        isWon: false,
+        isEraserMode: false,
+        allowManualCandidateEdit: true,
+      })
+    ).toBe(4);
+
+    // cell-first on filled cell uses cell's current value
+    expect(
+      resolveRightClickCandidateDigit({
+        board,
+        selectedDigit: 4,
+        selectedCell: { row: 0, col: 0 },
+        isWon: false,
+        isEraserMode: false,
+        allowManualCandidateEdit: true,
+      })
+    ).toBe(6);
+
+    // cell-first on empty cell falls back to selectedDigit
+    expect(
+      resolveRightClickCandidateDigit({
+        board,
+        selectedDigit: 4,
+        selectedCell: { row: 1, col: 1 },
+        isWon: false,
+        isEraserMode: false,
+        allowManualCandidateEdit: true,
+      })
+    ).toBe(4);
+  });
+
+  it('blocks right-click candidate digit when won, erasing, disabled, or no active digit', () => {
+    const pkg = createDummyPuzzlePackage();
+    const board = createInitialCellMatrix(pkg);
+
+    expect(
+      resolveRightClickCandidateDigit({
+        board,
+        selectedDigit: 5,
+        selectedCell: null,
+        isWon: true,
+        isEraserMode: false,
+        allowManualCandidateEdit: true,
+      })
+    ).toBeNull();
+
+    expect(
+      resolveRightClickCandidateDigit({
+        board,
+        selectedDigit: 5,
+        selectedCell: null,
+        isWon: false,
+        isEraserMode: true,
+        allowManualCandidateEdit: true,
+      })
+    ).toBeNull();
+
+    expect(
+      resolveRightClickCandidateDigit({
+        board,
+        selectedDigit: 5,
+        selectedCell: null,
+        isWon: false,
+        isEraserMode: false,
+        allowManualCandidateEdit: false,
+      })
+    ).toBeNull();
+
+    expect(
+      resolveRightClickCandidateDigit({
+        board,
+        selectedDigit: null,
+        selectedCell: { row: 0, col: 0 },
+        isWon: false,
+        isEraserMode: false,
+        allowManualCandidateEdit: true,
+      })
+    ).toBeNull();
+  });
+
+  it('toggles a digit off and back on from auto-notes while preserving other notes and undo/redo', () => {
+    const pkg = createDummyPuzzlePackage();
+    const initial = createInitialCellMatrix(pkg);
+    initial[0][0] = { ...initial[0][0], isGiven: true, currentValue: 1 };
+    initial[0][1] = { ...initial[0][1], isGiven: false, currentValue: 2 };
+
+    const { nextBoard: notedBoard } = composeFillAllNotesMove(initial, {
+      autoFillSingleCandidate: false,
+      autoEraseCandidatesOnInput: true,
+      showAutoCandidates: false,
+    });
+    expect(notedBoard[0][2].manualCandidates.has(5)).toBe(true);
+    expect(notedBoard[0][2].manualCandidates.has(3)).toBe(true);
+
+    // Given and filled cells cannot have notes toggled
+    expect(applyCandidateToggle(notedBoard, 0, 0, 5)).toBeNull();
+    expect(applyCandidateToggle(notedBoard, 0, 1, 5)).toBeNull();
+
+    // Toggle 5 OFF while keeping 3 and other notes intact
+    const turnedOff = applyCandidateToggle(notedBoard, 0, 2, 5);
+    expect(turnedOff).not.toBeNull();
+    expect(turnedOff!.nextBoard[0][2].manualCandidates.has(5)).toBe(false);
+    expect(turnedOff!.nextBoard[0][2].manualCandidates.has(3)).toBe(true);
+
+    // Undo restores 5; redo removes 5 again
+    const undone = applyUndoMove(turnedOff!.nextBoard, turnedOff!.moveRecord);
+    expect(undone[0][2].manualCandidates.has(5)).toBe(true);
+    const redone = applyRedoMove(undone, turnedOff!.moveRecord);
+    expect(redone[0][2].manualCandidates.has(5)).toBe(false);
+
+    // Toggle 5 back ON
+    const turnedOn = applyCandidateToggle(redone, 0, 2, 5);
+    expect(turnedOn).not.toBeNull();
+    expect(turnedOn!.nextBoard[0][2].manualCandidates.has(5)).toBe(true);
+    expect(turnedOn!.nextBoard[0][2].manualCandidates.has(3)).toBe(true);
   });
 });

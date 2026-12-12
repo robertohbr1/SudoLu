@@ -12,6 +12,7 @@ interface SudokuCellProps {
   readonly activeDigit: SudokuDigit | null;
   readonly settings: GamePreferenceSettings;
   readonly onClick: (row: number, col: number) => void;
+  readonly onContextMenu: (row: number, col: number) => void;
 }
 
 const DIGIT_POSITIONS: readonly SudokuDigit[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -94,6 +95,7 @@ export const SudokuCell: React.FC<SudokuCellProps> = ({
   activeDigit,
   settings,
   onClick,
+  onContextMenu,
 }) => {
   const activeCandidates = resolveActiveCandidates(cell, settings);
   const isSingleCandidateCell = cell.currentValue === 0 && activeCandidates.size === 1;
@@ -109,6 +111,10 @@ export const SudokuCell: React.FC<SudokuCellProps> = ({
   return (
     <button
       onClick={() => onClick(cell.row, cell.col)}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        onContextMenu(cell.row, cell.col);
+      }}
       className={`relative w-full aspect-square flex items-center justify-center transition-colors duration-100 focus:outline-none select-none border border-slate-200/70 dark:border-slate-800/70 ${bgClass}`}
     >
       {cell.currentValue !== 0 ? (

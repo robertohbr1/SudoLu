@@ -480,3 +480,49 @@ export function hasUserEnteredDigits(board: SudokuBoardMatrix): boolean {
     row.some((cell) => !cell.isGiven && (cell.currentValue !== 0 || cell.manualCandidates.size > 0))
   );
 }
+
+/**
+ * Resolves the active digit (1-9) for board highlighting and quick actions.
+ *
+ * @example
+ * ```ts
+ * resolveActiveDigit(5, null, board); // => 5
+ * ```
+ */
+export function resolveActiveDigit(
+  selectedDigit: SudokuDigit | null,
+  selectedCell: CellCoordinate | null,
+  board: SudokuBoardMatrix
+): SudokuDigit | null {
+  if (selectedCell) {
+    const val = board[selectedCell.row][selectedCell.col].currentValue;
+    if (val !== 0) return val as SudokuDigit;
+  }
+  return selectedDigit;
+}
+
+export interface RightClickCandidateContext {
+  readonly board: SudokuBoardMatrix;
+  readonly selectedDigit: SudokuDigit | null;
+  readonly selectedCell: CellCoordinate | null;
+  readonly isWon: boolean;
+  readonly isEraserMode: boolean;
+  readonly allowManualCandidateEdit: boolean;
+}
+
+/**
+ * Resolves which candidate digit should be toggled on right-click, or null when blocked.
+ *
+ * @example
+ * ```ts
+ * const digit = resolveRightClickCandidateDigit(context);
+ * ```
+ */
+export function resolveRightClickCandidateDigit(
+  context: RightClickCandidateContext
+): SudokuDigit | null {
+  if (context.isWon || context.isEraserMode || !context.allowManualCandidateEdit) {
+    return null;
+  }
+  return resolveActiveDigit(context.selectedDigit, context.selectedCell, context.board);
+}

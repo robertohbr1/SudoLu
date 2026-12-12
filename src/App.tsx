@@ -125,6 +125,7 @@ export const App: React.FC = () => {
             selectedDigit={game.selectedDigit}
             settings={settings}
             onCellClick={game.handleCellClick}
+            onCellContextMenu={game.handleCellContextMenu}
           />
         </main>
 

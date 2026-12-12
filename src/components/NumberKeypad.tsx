@@ -94,7 +94,7 @@ export const NumberKeypad: React.FC<NumberKeypadProps> = ({
       {entryMode === 'digit-first' && (
         <p className="text-center text-xs text-slate-500 dark:text-slate-400 mt-2">
           {selectedDigit
-            ? `Dígito ${selectedDigit} selecionado — clique nas células para preencher · duplo-clique no número para auto-preencher candidatos únicos`
+            ? `Dígito ${selectedDigit} selecionado — clique para preencher · botão direito para ligar/desligar nota · duplo-clique no número para auto-preencher`
             : 'Clique em um número para selecioná-lo · duplo-clique para preencher células onde ele é o único candidato'}
         </p>
       )}

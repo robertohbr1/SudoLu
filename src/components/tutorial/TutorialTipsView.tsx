@@ -24,7 +24,7 @@ const GAME_TIPS: readonly TipCardItem[] = [
     icon: <Sparkles className="w-5 h-5 text-purple-500" />,
     title: 'Auto-Notas e Candidatos',
     description:
-      'Quando o jogo estiver difícil e a varredura travar, use o botão de Lápis Mágico na barra de ferramentas para calcular todas as anotações válidas automaticamente.',
+      'Use Auto-Notas para calcular todas as anotações válidas automaticamente e clique com o botão direito em qualquer célula para ligar ou desligar a nota do número selecionado sem ativar o Lápis.',
   },
   {
     icon: <Keyboard className="w-5 h-5 text-emerald-500" />,

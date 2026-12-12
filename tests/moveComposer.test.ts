@@ -8,6 +8,7 @@ import {
 import {
   createInitialCellMatrix,
   applyCellValueChange,
+  applyCandidateToggle,
   applyUndoMove,
   applyRedoMove,
 } from '../src/engine/gameEngine';
@@ -85,5 +86,22 @@ describe('moveComposer', () => {
 
     expect(nextBoard[2][2].manualCandidates.size).toBe(0);
     expect(applyUndoMove(nextBoard, moveRecord!)[2][2].manualCandidates.size).toBe(2);
+  });
+
+  it('toggling off a note triggers single-candidate cascade and undoes atomically', () => {
+    const board = createEmptyBoard();
+    board[0][1] = { ...board[0][1], manualCandidates: new Set([5, 3]) };
+    const toggled = applyCandidateToggle(board, 0, 1, 5)!;
+
+    const { nextBoard, moveRecord } = composeMoveWithCascade(
+      toggled.nextBoard,
+      toggled.moveRecord.changes,
+      manualCascadeOn
+    );
+
+    expect(nextBoard[0][1].currentValue).toBe(3);
+    const undone = applyUndoMove(nextBoard, moveRecord!);
+    expect(undone[0][1].currentValue).toBe(0);
+    expect([...undone[0][1].manualCandidates].sort()).toEqual([3, 5]);
   });
 });
