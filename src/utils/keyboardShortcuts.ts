@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
-import { CellCoordinate, SudokuDigit } from '../types/sudoku.types';
+import { BoardSize, CellCoordinate, SudokuDigit } from '../types/sudoku.types';
+import { DEFAULT_BOARD_SIZE, parseKeyboardSymbol } from '../engine/boardConfig';
 
 interface KeyboardBindings {
   readonly isDisabled?: boolean;
+  readonly boardSize?: BoardSize;
   readonly selectedCell: CellCoordinate | null;
   readonly onSelectCell: (coord: CellCoordinate) => void;
   readonly onDigitInput: (digit: SudokuDigit) => void;
@@ -13,19 +15,26 @@ interface KeyboardBindings {
   readonly onHint: () => void;
 }
 
-function computeArrowNavigation(
+/**
+ * Computes the next cell coordinate after an arrow key press, clamped to board bounds.
+ */
+export function computeArrowNavigation(
   current: CellCoordinate | null,
   deltaRow: number,
-  deltaCol: number
+  deltaCol: number,
+  boardSize: BoardSize = DEFAULT_BOARD_SIZE
 ): CellCoordinate {
   if (!current) return { row: 0, col: 0 };
-  const nextRow = Math.min(8, Math.max(0, current.row + deltaRow));
-  const nextCol = Math.min(8, Math.max(0, current.col + deltaCol));
+  const maxIndex = boardSize - 1;
+  const nextRow = Math.min(maxIndex, Math.max(0, current.row + deltaRow));
+  const nextCol = Math.min(maxIndex, Math.max(0, current.col + deltaCol));
   return { row: nextRow, col: nextCol };
 }
 
 export function useKeyboardShortcuts(bindings: KeyboardBindings) {
   useEffect(() => {
+    const boardSize = bindings.boardSize ?? DEFAULT_BOARD_SIZE;
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (bindings.isDisabled) return;
 
@@ -50,11 +59,16 @@ export function useKeyboardShortcuts(bindings: KeyboardBindings) {
         return;
       }
 
-      // Number keys 1-9
-      const digitMatch = event.key.match(/^[1-9]$/);
-      if (digitMatch) {
+      // Do not intercept modified browser/system shortcuts (e.g. Ctrl+A, Ctrl+C, Alt+F)
+      if (event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+
+      // Symbol keys (1–9, plus A–C for 12×12 and A–G for 16×16)
+      const parsedDigit = parseKeyboardSymbol(event.key, boardSize);
+      if (parsedDigit !== null) {
         event.preventDefault();
-        bindings.onDigitInput(parseInt(digitMatch[0], 10) as SudokuDigit);
+        bindings.onDigitInput(parsedDigit);
         return;
       }
 
@@ -82,16 +96,16 @@ export function useKeyboardShortcuts(bindings: KeyboardBindings) {
       // Arrow navigation
       if (event.key === 'ArrowUp') {
         event.preventDefault();
-        bindings.onSelectCell(computeArrowNavigation(bindings.selectedCell, -1, 0));
+        bindings.onSelectCell(computeArrowNavigation(bindings.selectedCell, -1, 0, boardSize));
       } else if (event.key === 'ArrowDown') {
         event.preventDefault();
-        bindings.onSelectCell(computeArrowNavigation(bindings.selectedCell, 1, 0));
+        bindings.onSelectCell(computeArrowNavigation(bindings.selectedCell, 1, 0, boardSize));
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        bindings.onSelectCell(computeArrowNavigation(bindings.selectedCell, 0, -1));
+        bindings.onSelectCell(computeArrowNavigation(bindings.selectedCell, 0, -1, boardSize));
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
-        bindings.onSelectCell(computeArrowNavigation(bindings.selectedCell, 0, 1));
+        bindings.onSelectCell(computeArrowNavigation(bindings.selectedCell, 0, 1, boardSize));
       }
     };
 

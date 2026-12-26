@@ -1,7 +1,10 @@
 import React from 'react';
 import { Settings, Moon, Sun, RotateCcw, PlusCircle, GraduationCap } from 'lucide-react';
+import { BoardSize } from '../types/sudoku.types';
+import { DEFAULT_BOARD_SIZE } from '../engine/boardConfig';
 
 interface HeaderProps {
+  readonly boardSize?: BoardSize;
   readonly isDarkMode: boolean;
   readonly onToggleDarkMode: () => void;
   readonly onOpenSettings: () => void;
@@ -11,6 +14,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
+  boardSize = DEFAULT_BOARD_SIZE,
   isDarkMode,
   onToggleDarkMode,
   onOpenSettings,
@@ -21,8 +25,12 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="flex items-center justify-between py-4 px-2 sm:px-4 border-b border-slate-200 dark:border-slate-800">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white font-bold text-2xl shadow-md shadow-blue-500/20">
-          9
+        <div
+          className={`w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white font-bold ${
+            boardSize === 9 ? 'text-2xl' : 'text-lg'
+          } shadow-md shadow-blue-500/20`}
+        >
+          {boardSize}
         </div>
         <div>
           <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">

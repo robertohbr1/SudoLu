@@ -1,6 +1,11 @@
 import React, { useCallback, useRef } from 'react';
-import { SudokuBoardMatrix, SudokuDigit } from '../types/sudoku.types';
+import { BoardSize, SudokuBoardMatrix, SudokuDigit } from '../types/sudoku.types';
 import { InputEntryMode } from '../types/settings.types';
+import {
+  formatSudokuDigit,
+  getBoardConfig,
+  resolveBoardSize,
+} from '../engine/boardConfig';
 import { evaluateRemainingDigits } from '../engine/gameEngine';
 
 interface NumberKeypadProps {
@@ -11,16 +16,38 @@ interface NumberKeypadProps {
   readonly onDoubleClickDigit: (digit: SudokuDigit) => void;
 }
 
-const DIGITS: readonly SudokuDigit[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const KEYPAD_MAX_WIDTH_CLASSES: Record<BoardSize, string> = {
+  9: 'max-w-[500px]',
+  12: 'max-w-[580px]',
+  16: 'max-w-[680px]',
+};
+
+const KEYPAD_GRID_CLASSES: Record<BoardSize, string> = {
+  9: 'grid-cols-9 gap-1 sm:gap-2',
+  12: 'grid-cols-6 sm:grid-cols-12 gap-1 sm:gap-1.5',
+  16: 'grid-cols-8 gap-1 sm:gap-1.5',
+};
+
+const KEYPAD_BUTTON_PADDING_CLASSES: Record<BoardSize, string> = {
+  9: 'py-2 sm:py-3',
+  12: 'py-1.5 sm:py-2.5',
+  16: 'py-1.5 sm:py-2',
+};
+
+const KEYPAD_DIGIT_TEXT_CLASSES: Record<BoardSize, string> = {
+  9: 'text-lg sm:text-2xl',
+  12: 'text-base sm:text-xl',
+  16: 'text-base sm:text-xl',
+};
 
 /** Double-click threshold in milliseconds. */
 const DOUBLE_CLICK_DELAY_MS = 280;
 
 /**
- * Renders the 1-9 digit selection bar.
+ * Renders the symbol selection keypad for 9×9, 12×12, and 16×16 boards.
  *
- * Single-click selects (or places) a digit.
- * Double-click auto-fills every cell where that digit is the sole candidate.
+ * Single-click selects (or places) a symbol.
+ * Double-click auto-fills every cell where that symbol is the sole candidate.
  */
 export const NumberKeypad: React.FC<NumberKeypadProps> = ({
   board,
@@ -29,6 +56,8 @@ export const NumberKeypad: React.FC<NumberKeypadProps> = ({
   onSelectDigit,
   onDoubleClickDigit,
 }) => {
+  const boardSize = resolveBoardSize(board.length);
+  const config = getBoardConfig(boardSize);
   const digitStatuses = evaluateRemainingDigits(board);
   // Tracks last-click timestamp per digit to detect double-clicks manually
   // (using native onDoubleClick together with onClick causes onClick to fire twice).
@@ -41,23 +70,22 @@ export const NumberKeypad: React.FC<NumberKeypadProps> = ({
       lastClickTimeRef.current.set(digit, now);
 
       if (now - last < DOUBLE_CLICK_DELAY_MS) {
-        // Double-click: auto-fill singles for this digit.
-        lastClickTimeRef.current.set(digit, 0); // reset to avoid triple-click triggering again
+        lastClickTimeRef.current.set(digit, 0);
         onDoubleClickDigit(digit);
         return;
       }
 
-      // Single click: normal selection / placement.
       onSelectDigit(digit);
     },
     [onSelectDigit, onDoubleClickDigit]
   );
 
   return (
-    <div className="w-full max-w-[500px] mx-auto">
-      <div className="grid grid-cols-9 gap-1 sm:gap-2">
-        {DIGITS.map((digit) => {
-          const status = digitStatuses.get(digit) ?? { remaining: 9, isCompleted: false };
+    <div className={`w-full ${KEYPAD_MAX_WIDTH_CLASSES[boardSize]} mx-auto`}>
+      <div className={`grid ${KEYPAD_GRID_CLASSES[boardSize]}`}>
+        {config.digits.map((digit) => {
+          const symbol = formatSudokuDigit(digit);
+          const status = digitStatuses.get(digit) ?? { remaining: config.size, isCompleted: false };
           const isSelected = selectedDigit === digit;
           const isCompleted = status.isCompleted;
 
@@ -65,8 +93,8 @@ export const NumberKeypad: React.FC<NumberKeypadProps> = ({
             <button
               key={digit}
               onClick={() => handleDigitClick(digit)}
-              title={`Clique: selecionar ${digit} | Duplo-clique: preencher células onde ${digit} é o único candidato`}
-              className={`relative flex flex-col items-center justify-center py-2 sm:py-3 rounded-xl font-bold transition-all duration-150 shadow-sm border ${
+              title={`Clique: selecionar ${symbol} | Duplo-clique: preencher células onde ${symbol} é o único candidato`}
+              className={`relative flex flex-col items-center justify-center ${KEYPAD_BUTTON_PADDING_CLASSES[boardSize]} rounded-xl font-bold transition-all duration-150 shadow-sm border ${
                 isSelected
                   ? 'bg-blue-600 border-blue-700 text-white ring-2 ring-blue-400 shadow-md scale-105'
                   : isCompleted
@@ -74,7 +102,7 @@ export const NumberKeypad: React.FC<NumberKeypadProps> = ({
                   : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-blue-50 dark:hover:bg-slate-700 hover:border-blue-300'
               }`}
             >
-              <span className="text-lg sm:text-2xl leading-none">{digit}</span>
+              <span className={`${KEYPAD_DIGIT_TEXT_CLASSES[boardSize]} leading-none`}>{symbol}</span>
               <span
                 className={`text-[10px] mt-1 font-medium ${
                   isSelected
@@ -94,8 +122,8 @@ export const NumberKeypad: React.FC<NumberKeypadProps> = ({
       {entryMode === 'digit-first' && (
         <p className="text-center text-xs text-slate-500 dark:text-slate-400 mt-2">
           {selectedDigit
-            ? `Dígito ${selectedDigit} selecionado — clique para preencher · botão direito para ligar/desligar nota · duplo-clique no número para auto-preencher`
-            : 'Clique em um número para selecioná-lo · duplo-clique para preencher células onde ele é o único candidato'}
+            ? `Símbolo ${formatSudokuDigit(selectedDigit)} selecionado — clique para preencher · botão direito para ligar/desligar nota · duplo-clique no símbolo para auto-preencher`
+            : 'Clique em um símbolo para selecioná-lo · duplo-clique para preencher células onde ele é o único candidato'}
         </p>
       )}
     </div>

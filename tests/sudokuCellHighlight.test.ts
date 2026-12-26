@@ -12,6 +12,7 @@ function createSampleBoard() {
   const initialGrid = Array.from({ length: 9 }, () => Array(9).fill(0));
   initialGrid[0][0] = 7;
   const pkg: SudokuPuzzlePackage = {
+    boardSize: 9,
     initialGrid,
     solutionGrid: initialGrid,
     difficulty: 'easy',

@@ -100,4 +100,42 @@ describe('boardSolver', () => {
     expect(solveSudokuPuzzle(unsolvable)).toBeNull();
     expect(countSudokuSolutions(unsolvable, 2)).toBe(0);
   });
+
+  it('solves and rejects rectangular 3×4 box conflicts on 12×12 grids', () => {
+    const solved12: number[][] = Array.from({ length: 12 }, (_, r) =>
+      Array.from({ length: 12 }, (_, c) => (((r % 3) * 4 + Math.floor(r / 3) + c) % 12) + 1)
+    );
+    const puzzle12 = solved12.map((row) => [...row]);
+    puzzle12[0][0] = 0;
+    puzzle12[0][1] = 0;
+    puzzle12[5][7] = 0;
+
+    const solution = solveSudokuPuzzle(puzzle12 as RawNumericMatrix);
+    expect(solution).toEqual(solved12);
+    expect(countSudokuSolutions(puzzle12 as RawNumericMatrix, 2)).toBe(1);
+
+    const conflictBox12 = solved12.map((row) => [...row]);
+    conflictBox12[2][3] = conflictBox12[0][0]; // same 3×4 box
+    expect(solveSudokuPuzzle(conflictBox12 as RawNumericMatrix)).toBeNull();
+    expect(countSudokuSolutions(conflictBox12 as RawNumericMatrix, 2)).toBe(0);
+  });
+
+  it('solves and counts unique solutions on 16×16 grids', () => {
+    const solved16: number[][] = Array.from({ length: 16 }, (_, r) =>
+      Array.from({ length: 16 }, (_, c) => (((r % 4) * 4 + Math.floor(r / 4) + c) % 16) + 1)
+    );
+    const puzzle16 = solved16.map((row) => [...row]);
+    puzzle16[0][0] = 0;
+    puzzle16[3][3] = 0;
+    puzzle16[15][15] = 0;
+
+    const solution = solveSudokuPuzzle(puzzle16 as RawNumericMatrix);
+    expect(solution).toEqual(solved16);
+    expect(countSudokuSolutions(puzzle16 as RawNumericMatrix, 2)).toBe(1);
+
+    const conflictBox16 = solved16.map((row) => [...row]);
+    conflictBox16[3][3] = conflictBox16[0][0]; // same 4×4 box
+    expect(solveSudokuPuzzle(conflictBox16 as RawNumericMatrix)).toBeNull();
+    expect(countSudokuSolutions(conflictBox16 as RawNumericMatrix, 2)).toBe(0);
+  });
 });

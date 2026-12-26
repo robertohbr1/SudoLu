@@ -1,4 +1,5 @@
 import {
+  BoardSize,
   CellValue,
   SudokuDigit,
   SudokuCellModel,
@@ -9,6 +10,7 @@ import {
   GameMoveRecord,
   SudokuPuzzlePackage,
 } from '../types/sudoku.types';
+import { getBoardConfig, resolveBoardSize } from './boardConfig';
 import { computeCellCandidates } from './candidateEvaluator';
 import { findConflictCells } from './validator';
 
@@ -56,10 +58,11 @@ export function extractRawMatrix(matrix: SudokuBoardMatrix): RawNumericMatrix {
  * ```
  */
 export function createInitialCellMatrix(puzzle: SudokuPuzzlePackage): SudokuCellModel[][] {
+  const { size } = getBoardConfig(puzzle.boardSize);
   const matrix: SudokuCellModel[][] = [];
-  for (let r = 0; r < 9; r++) {
+  for (let r = 0; r < size; r++) {
     const rowCells: SudokuCellModel[] = [];
-    for (let c = 0; c < 9; c++) {
+    for (let c = 0; c < size; c++) {
       const val = puzzle.initialGrid[r][c];
       const isGiven = val !== 0;
       const autoCandidates = isGiven
@@ -91,11 +94,12 @@ export function createInitialCellMatrix(puzzle: SudokuPuzzlePackage): SudokuCell
  * ```
  */
 export function recalculateDerivations(matrix: SudokuCellModel[][]): void {
+  const { size } = getBoardConfig(resolveBoardSize(matrix.length));
   const raw = extractRawMatrix(matrix);
   const conflicts = findConflictCells(raw);
 
-  for (let r = 0; r < 9; r++) {
-    for (let c = 0; c < 9; c++) {
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
       const cell = matrix[r][c];
       const isInvalid = conflicts.has(`${r},${c}`);
       const autoCandidates = cell.currentValue === 0
@@ -107,26 +111,31 @@ export function recalculateDerivations(matrix: SudokuCellModel[][]): void {
   }
 }
 
-function collectPeerCoordinates(row: number, col: number): CellCoordinate[] {
+function collectPeerCoordinates(row: number, col: number, boardSize: BoardSize): CellCoordinate[] {
+  const { size, boxRows, boxCols } = getBoardConfig(boardSize);
   const coords: CellCoordinate[] = [];
-  const boxR = Math.floor(row / 3) * 3;
-  const boxC = Math.floor(col / 3) * 3;
-  for (let i = 0; i < 9; i++) {
+  const boxR = Math.floor(row / boxRows) * boxRows;
+  const boxC = Math.floor(col / boxCols) * boxCols;
+  for (let i = 0; i < size; i++) {
     if (i !== col) coords.push({ row, col: i });
     if (i !== row) coords.push({ row: i, col });
   }
-  for (let r = boxR; r < boxR + 3; r++) {
-    for (let c = boxC; c < boxC + 3; c++) {
+  for (let r = boxR; r < boxR + boxRows; r++) {
+    for (let c = boxC; c < boxC + boxCols; c++) {
       if (r !== row && c !== col) coords.push({ row: r, col: c });
     }
   }
   return coords;
 }
 
-function getDistinctPeerCoordinates(row: number, col: number): CellCoordinate[] {
+function getDistinctPeerCoordinates(
+  row: number,
+  col: number,
+  boardSize: BoardSize
+): CellCoordinate[] {
   const seen = new Set<string>();
   const peers: CellCoordinate[] = [];
-  const rawList = collectPeerCoordinates(row, col);
+  const rawList = collectPeerCoordinates(row, col, boardSize);
   for (const coord of rawList) {
     const key = `${coord.row},${coord.col}`;
     if (seen.has(key)) continue;
@@ -150,7 +159,8 @@ export function cleanPeerCandidatesWithTracking(
   col: number,
   digit: SudokuDigit
 ): SingleCellChange[] {
-  const peers = getDistinctPeerCoordinates(row, col);
+  const boardSize = resolveBoardSize(matrix.length);
+  const peers = getDistinctPeerCoordinates(row, col, boardSize);
   const changes: SingleCellChange[] = [];
   for (const { row: pr, col: pc } of peers) {
     const peerCell = matrix[pr][pc];
@@ -304,9 +314,10 @@ function findSingleCandidateCells(
   board: SudokuCellModel[][],
   digit: SudokuDigit
 ): CellCoordinate[] {
+  const { size } = getBoardConfig(resolveBoardSize(board.length));
   const targets: CellCoordinate[] = [];
-  for (let r = 0; r < 9; r++) {
-    for (let c = 0; c < 9; c++) {
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
       const cell = board[r][c];
       const hasSingleAuto = cell.autoCandidates.size === 1 && cell.autoCandidates.has(digit);
       const hasSingleManual = cell.manualCandidates.size === 1 && cell.manualCandidates.has(digit);
@@ -367,21 +378,21 @@ export function applySingleCandidateAutoFill(
 export function evaluateRemainingDigits(
   board: SudokuBoardMatrix
 ): ReadonlyMap<SudokuDigit, DigitRemainingStatus> {
+  const { size, digits } = getBoardConfig(resolveBoardSize(board.length));
   const result = new Map<SudokuDigit, DigitRemainingStatus>();
-  for (let d = 1; d <= 9; d++) {
-    const digit = d as SudokuDigit;
+  for (const digit of digits) {
     let placedCount = 0;
     let conflictCount = 0;
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
         const cell = board[r][c];
         if (cell.currentValue !== digit) continue;
         placedCount++;
         if (cell.isInvalid) conflictCount++;
       }
     }
-    const remaining = Math.max(0, 9 - placedCount);
-    const isCompleted = placedCount === 9 && conflictCount === 0;
+    const remaining = Math.max(0, size - placedCount);
+    const isCompleted = placedCount === size && conflictCount === 0;
     result.set(digit, { remaining, isCompleted });
   }
   return result;
@@ -424,8 +435,9 @@ function findMistakeCell(
   board: SudokuBoardMatrix,
   solutionGrid: RawNumericMatrix
 ): CellCoordinate | null {
-  for (let r = 0; r < 9; r++) {
-    for (let c = 0; c < 9; c++) {
+  const { size } = getBoardConfig(resolveBoardSize(board.length));
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
       const cell = board[r][c];
       if (!cell.isGiven && cell.currentValue !== 0 && cell.currentValue !== solutionGrid[r][c]) {
         return { row: r, col: c };
@@ -436,8 +448,9 @@ function findMistakeCell(
 }
 
 function findFirstEmptyCell(board: SudokuBoardMatrix): CellCoordinate | null {
-  for (let r = 0; r < 9; r++) {
-    for (let c = 0; c < 9; c++) {
+  const { size } = getBoardConfig(resolveBoardSize(board.length));
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
       if (board[r][c].currentValue === 0) return { row: r, col: c };
     }
   }

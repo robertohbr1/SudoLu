@@ -7,7 +7,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript)
 ![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-38BDF8?style=flat-square&logo=tailwindcss)
-![Vitest](https://img.shields.io/badge/Vitest-59%20testes-6E9F18?style=flat-square&logo=vitest)
+![Vitest](https://img.shields.io/badge/Vitest-71%20testes-6E9F18?style=flat-square&logo=vitest)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
 **Uma experiência de Sudoku completa para PC — com geração de puzzles, candidatos automáticos, anotações manuais, atalhos de teclado, tema escuro e muito mais.**
@@ -20,10 +20,13 @@
 
 ## ✨ Funcionalidades
 
-### 🎯 Seleção de Dificuldade
-- **4 níveis**: Fácil (38–42 dicas), Médio (32–36), Difícil (27–31) e Especialista (23–26).
-- Gerador algorítmico com **backtracking + heurística MRV** que garante **solução única** para cada puzzle.
-- **Validação e Proteção de Partida**: Se o desafio já estiver iniciado (com números ou anotações informados pelo jogador) e não estiver totalmente resolvido, o sistema solicita confirmação antes de trocar de desafio ou iniciar um novo jogo para prevenir a perda acidental da partida atual.
+### 🎯 Formatos de Tabuleiro e Dificuldade
+- **3 formatos de tabuleiro**:
+  - **9×9** (blocos 3×3, símbolos `1–9`): Fácil (38–42 dicas), Médio (32–36), Difícil (27–31) e Especialista (23–26).
+  - **12×12** (blocos 3×4, símbolos `1–9` e `A–C`): Fácil (78–86 dicas), Médio (66–74), Difícil (56–64) e Especialista (48–55).
+  - **16×16** (blocos 4×4, símbolos `1–9` e `A–G`): Fácil (152–164 dicas), Médio (132–144), Difícil (116–128) e Especialista (102–114).
+- Gerador algorítmico com **resolvedor bitmask + heurística MRV + *hidden singles*** que garante **solução única** para cada puzzle.
+- **Validação e Proteção de Partida**: Se o desafio já estiver iniciado (com números ou anotações informados pelo jogador) e não estiver totalmente resolvido, o sistema solicita confirmação antes de trocar de formato, nível de dificuldade ou iniciar um novo jogo para prevenir a perda acidental da partida atual.
 
 ### 🎓 Aprenda a Jogar (Tutorial Interativo com Animações)
 O SudoLu conta com um assistente visual completo para ensinar as regras e estratégias do jogo:
@@ -48,13 +51,13 @@ O SudoLu conta com um assistente visual completo para ensinar as regras e estrat
 ### 🖱️ Modos de Entrada
 | Modo | Comportamento |
 |------|---------------|
-| **Dígito Primeiro** *(padrão)* | Selecione um número (1–9) → clique nas células para preencher rapidamente em série, ou use o botão direito do mouse para ligar/desligar a nota daquele número sem ativar o Lápis |
-| **Célula Primeiro** | Selecione uma célula → insira o dígito pelo teclado ou keypad |
+| **Dígito Primeiro** *(padrão)* | Selecione um símbolo (`1–9`, `A–C` no 12×12 e `A–G` no 16×16) → clique nas células para preencher rapidamente em série, ou use o botão direito do mouse para ligar/desligar a nota daquele símbolo sem ativar o Lápis |
+| **Célula Primeiro** | Selecione uma célula → insira o símbolo pelo teclado ou keypad |
 
 ### ⌨️ Atalhos de Teclado para PC
 | Tecla | Ação |
 |-------|------|
-| `1`–`9` / Numpad | Selecionar ou inserir dígito |
+| `1`–`9` (e `A`–`C` no 12×12, `A`–`G` no 16×16) / Numpad | Selecionar ou inserir símbolo |
 | `Backspace` / `Delete` / `0` | Apagar célula/anotações ou alternar modo Borracha |
 | `↑` `↓` `←` `→` | Navegar entre células (no modo Célula Primeiro) |
 | `N` ou `P` | Alternar modo Lápis (anotações) |
@@ -69,7 +72,7 @@ O SudoLu conta com um assistente visual completo para ensinar as regras e estrat
 - ✅ Auto-preenchimento em cascata de notas únicas (naked singles)
 - ✅ Remoção automática de candidatos ao preencher uma célula
 - ✅ Destaque de dígitos iguais no tabuleiro e nas auto-notas
-- ✅ Destaque de linha, coluna e bloco 3×3 da célula selecionada
+- ✅ Destaque de linha, coluna e bloco da célula selecionada
 - ✅ Destaque visual de conflitos e erros
 - ✅ Modo Claro / Escuro (persistido)
 - ✅ Preferências salvas no `localStorage`
@@ -94,8 +97,9 @@ src/
 │   └── tutorial.types.ts          # Tipos e estruturas do tutorial interativo
 ├── engine/
 │   ├── autoFillEngine.ts          # Motor de preenchimento em cascata de candidatos únicos
-│   ├── boardGenerator.ts          # Gerador de puzzles por dificuldade
-│   ├── boardSolver.ts             # Resolvedor com backtracking + MRV e validação de conflitos
+│   ├── boardConfig.ts             # Geometria, símbolos (1–9, A–G) e validação dos formatos 9×9, 12×12 e 16×16
+│   ├── boardGenerator.ts          # Gerador de puzzles por formato e dificuldade
+│   ├── boardSolver.ts             # Resolvedor bitmask + MRV + hidden singles e validação de conflitos
 │   ├── candidateEvaluator.ts      # Cálculo de candidatos válidos por célula
 │   ├── gameEngine.ts              # Lógica do jogo (movimentos, apagar, dicas, validações)
 │   ├── moveComposer.ts            # Composição atômica de jogadas + cascatas para Undo/Redo
@@ -104,12 +108,13 @@ src/
 │   ├── useSudokuGame.ts           # Hook principal de estado do jogo
 │   └── useGameSettings.ts         # Hook de preferências com persistência
 ├── components/
-│   ├── SudokuBoard.tsx            # Grade 9×9 com blocos 3×3
+│   ├── BoardSizeSelector.tsx      # Seletor de formato do tabuleiro (9×9, 12×12, 16×16)
+│   ├── SudokuBoard.tsx            # Grades 9×9, 12×12 e 16×16 com blocos 3×3, 3×4 e 4×4
 │   ├── SudokuCell.tsx             # Célula individual com mini-grade e destaque de candidatos
-│   ├── NumberKeypad.tsx           # Teclado 1–9 com status de conclusão e duplo-clique
+│   ├── NumberKeypad.tsx           # Teclado adaptativo 1–9 / A–C / A–G com status e duplo-clique
 │   ├── ActionToolbar.tsx          # Barra de ações (desfazer, borracha, lápis, dica, etc.)
 │   ├── DifficultySelector.tsx     # Seletor de dificuldade
-│   ├── DifficultyConfirmModal.tsx # Modal de confirmação ao trocar de desafio em andamento
+│   ├── DifficultyConfirmModal.tsx # Modal de confirmação ao trocar de desafio ou formato em andamento
 │   ├── StatsBar.tsx               # Cronômetro, erros, modo de entrada
 │   ├── SettingsModal.tsx          # Modal de configurações
 │   ├── VictoryModal.tsx           # Modal de vitória com confete
@@ -132,6 +137,7 @@ desktop/
 └── WindowThemeHelper.cs           # Barra de título e cor de fundo inicial sincronizadas com o tema
 tests/
 ├── autoFillEngine.test.ts
+├── boardConfig.test.ts
 ├── boardGenerator.test.ts
 ├── boardSolver.test.ts
 ├── candidateEvaluator.test.ts
@@ -202,22 +208,23 @@ npm run preview
 
 ## 🧪 Testes
 
-O projeto conta com **59 testes unitários** automatizados com Vitest:
+O projeto conta com **71 testes unitários** automatizados com Vitest:
 
 ```
-✓ tests/boardSolver.test.ts            (8 testes)
-✓ tests/boardGenerator.test.ts         (3 testes)
-✓ tests/gameEngine.test.ts             (16 testes)
+✓ tests/gameEngine.test.ts             (17 testes)
+✓ tests/boardSolver.test.ts            (10 testes)
 ✓ tests/moveComposer.test.ts           (7 testes)
 ✓ tests/autoFillEngine.test.ts         (6 testes)
+✓ tests/boardConfig.test.ts            (5 testes)
+✓ tests/candidateEvaluator.test.ts     (5 testes)
 ✓ tests/sudokuCellHighlight.test.ts    (5 testes)
 ✓ tests/tutorialHelpers.test.ts        (5 testes)
-✓ tests/candidateEvaluator.test.ts     (4 testes)
-✓ tests/validator.test.ts              (3 testes)
-✓ tests/difficultyConfirmModal.test.ts (2 testes)
+✓ tests/validator.test.ts              (5 testes)
+✓ tests/boardGenerator.test.ts         (3 testes)
+✓ tests/difficultyConfirmModal.test.ts (3 testes)
 
-Test Files  10 passed (10)
-     Tests  59 passed (59)
+Test Files  11 passed (11)
+     Tests  71 passed (71)
 ```
 
 ---

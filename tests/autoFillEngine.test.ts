@@ -10,6 +10,7 @@ import { SudokuPuzzlePackage } from '../src/types/sudoku.types';
 function createDummyPuzzlePackage(): SudokuPuzzlePackage {
   const emptyGrid = Array.from({ length: 9 }, () => Array(9).fill(0));
   return {
+    boardSize: 9,
     initialGrid: emptyGrid,
     solutionGrid: emptyGrid,
     difficulty: 'easy',

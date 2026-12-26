@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
+  BoardSize,
   CellValue,
   DifficultyLevel,
   SudokuCellModel,
@@ -9,6 +10,7 @@ import {
   GameMoveRecord,
 } from '../types/sudoku.types';
 import { GamePreferenceSettings } from '../types/settings.types';
+import { DEFAULT_BOARD_SIZE } from '../engine/boardConfig';
 import { generateSudokuPuzzle } from '../engine/boardGenerator';
 import { isBoardCompletedSuccessfully } from '../engine/validator';
 import {
@@ -45,9 +47,10 @@ function countBatchMistakes(
 }
 
 export function useSudokuGame(settings: GamePreferenceSettings) {
+  const [boardSize, setBoardSize] = useState<BoardSize>(DEFAULT_BOARD_SIZE);
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('medium');
   const [puzzlePackage, setPuzzlePackage] = useState<SudokuPuzzlePackage>(() =>
-    generateSudokuPuzzle('medium')
+    generateSudokuPuzzle('medium', DEFAULT_BOARD_SIZE)
   );
   const [board, setBoard] = useState<SudokuCellModel[][]>(() =>
     createInitialCellMatrix(puzzlePackage)
@@ -129,13 +132,14 @@ export function useSudokuGame(settings: GamePreferenceSettings) {
 
   // Start new game
   const startNewGame = useCallback(
-    (level: DifficultyLevel) => {
-      const pkg = generateSudokuPuzzle(level);
+    (level: DifficultyLevel, size: BoardSize = boardSize) => {
+      const pkg = generateSudokuPuzzle(level, size);
       setDifficulty(level);
+      setBoardSize(size);
       setPuzzlePackage(pkg);
       resetToPuzzle(pkg);
     },
-    [resetToPuzzle]
+    [boardSize, resetToPuzzle]
   );
 
   // Restart current game
@@ -464,6 +468,7 @@ export function useSudokuGame(settings: GamePreferenceSettings) {
   ]);
 
   return {
+    boardSize,
     difficulty,
     board,
     selectedCell,

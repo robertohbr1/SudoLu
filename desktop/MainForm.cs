@@ -12,8 +12,8 @@ internal sealed class MainForm : Form
 {
     private const string VirtualHostName = "sudolu.local";
     private const string AppUrl = $"https://{VirtualHostName}/index.html";
-    private const int TargetWindowWidth = 760;
-    private const int TargetWindowHeight = 940;
+    private const int TargetWindowWidth = 820;
+    private const int TargetWindowHeight = 1000;
 
     private readonly WebView2 _webView;
     private bool _isDarkMode;

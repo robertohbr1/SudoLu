@@ -18,6 +18,7 @@ import { SudokuPuzzlePackage } from '../src/types/sudoku.types';
 function createDummyPuzzlePackage(): SudokuPuzzlePackage {
   const emptyGrid = Array.from({ length: 9 }, () => Array(9).fill(0));
   return {
+    boardSize: 9,
     initialGrid: emptyGrid,
     solutionGrid: emptyGrid,
     difficulty: 'easy',
@@ -346,5 +347,53 @@ describe('gameEngine', () => {
     expect(turnedOn).not.toBeNull();
     expect(turnedOn!.nextBoard[0][2].manualCandidates.has(5)).toBe(true);
     expect(turnedOn!.nextBoard[0][2].manualCandidates.has(3)).toBe(true);
+  });
+
+  it('supports 12×12 and 16×16 boards, symbols 10–16, peer cleanup, and remaining digits', () => {
+    const empty12 = Array.from({ length: 12 }, () => Array(12).fill(0));
+    const pkg12: SudokuPuzzlePackage = {
+      boardSize: 12,
+      initialGrid: empty12,
+      solutionGrid: empty12,
+      difficulty: 'medium',
+    };
+    let board12 = createInitialCellMatrix(pkg12);
+    expect(board12.length).toBe(12);
+    expect(board12[0].length).toBe(12);
+
+    // Add candidate 12 to peer cell (2, 3) inside the same 3×4 box as (0, 0)
+    board12 = applyCandidateToggle(board12, 2, 3, 12)!.nextBoard;
+    expect(board12[2][3].manualCandidates.has(12)).toBe(true);
+
+    // Placing 12 at (0, 0) clears candidate 12 from (2, 3)
+    const placed12 = applyCellValueChange(board12, 0, 0, 12, true);
+    expect(placed12.nextBoard[0][0].currentValue).toBe(12);
+    expect(placed12.nextBoard[2][3].manualCandidates.has(12)).toBe(false);
+
+    // Undo restores candidate 12
+    const undone12 = applyUndoMove(placed12.nextBoard, placed12.moveRecord);
+    expect(undone12[0][0].currentValue).toBe(0);
+    expect(undone12[2][3].manualCandidates.has(12)).toBe(true);
+
+    const counts12 = evaluateRemainingDigits(placed12.nextBoard);
+    expect(counts12.size).toBe(12);
+    expect(counts12.get(12)?.remaining).toBe(11);
+
+    const empty16 = Array.from({ length: 16 }, () => Array(16).fill(0));
+    const pkg16: SudokuPuzzlePackage = {
+      boardSize: 16,
+      initialGrid: empty16,
+      solutionGrid: empty16,
+      difficulty: 'hard',
+    };
+    let board16 = createInitialCellMatrix(pkg16);
+    board16 = applyCandidateToggle(board16, 3, 3, 16)!.nextBoard;
+    const placed16 = applyCellValueChange(board16, 0, 0, 16, true);
+    expect(placed16.nextBoard[0][0].currentValue).toBe(16);
+    expect(placed16.nextBoard[3][3].manualCandidates.has(16)).toBe(false);
+
+    const counts16 = evaluateRemainingDigits(placed16.nextBoard);
+    expect(counts16.size).toBe(16);
+    expect(counts16.get(16)?.remaining).toBe(15);
   });
 });

@@ -16,7 +16,12 @@ import { SudokuCellModel, SudokuPuzzlePackage } from '../src/types/sudoku.types'
 
 function createEmptyBoard(): SudokuCellModel[][] {
   const emptyGrid = Array.from({ length: 9 }, () => Array(9).fill(0));
-  const pkg: SudokuPuzzlePackage = { initialGrid: emptyGrid, solutionGrid: emptyGrid, difficulty: 'easy' };
+  const pkg: SudokuPuzzlePackage = {
+    boardSize: 9,
+    initialGrid: emptyGrid,
+    solutionGrid: emptyGrid,
+    difficulty: 'easy',
+  };
   return createInitialCellMatrix(pkg);
 }
 

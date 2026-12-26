@@ -1,10 +1,12 @@
 import React, { useEffect } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
-import { DifficultyLevel } from '../types/sudoku.types';
+import { BoardSize, DifficultyLevel } from '../types/sudoku.types';
+import { DEFAULT_BOARD_SIZE, getBoardConfig } from '../engine/boardConfig';
 
 export interface DifficultyConfirmModalProps {
   readonly isOpen: boolean;
   readonly targetDifficulty: DifficultyLevel | null;
+  readonly targetBoardSize?: BoardSize;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
 }
@@ -30,14 +32,22 @@ export function getDifficultyLabel(difficulty: DifficultyLevel | null): string {
 }
 
 /**
+ * Resolve o rótulo legível para o formato de tabuleiro selecionado.
+ */
+export function getBoardSizeLabel(boardSize: BoardSize): string {
+  return getBoardConfig(boardSize).label;
+}
+
+/**
  * Modal de confirmação exibido antes de descartar uma partida em andamento ao iniciar um novo desafio.
  *
  * @example
- * <DifficultyConfirmModal isOpen={true} targetDifficulty="medium" onConfirm={confirm} onCancel={cancel} />
+ * <DifficultyConfirmModal isOpen={true} targetDifficulty="medium" targetBoardSize={12} onConfirm={confirm} onCancel={cancel} />
  */
 export const DifficultyConfirmModal: React.FC<DifficultyConfirmModalProps> = ({
   isOpen,
   targetDifficulty,
+  targetBoardSize = DEFAULT_BOARD_SIZE,
   onConfirm,
   onCancel,
 }) => {
@@ -53,6 +63,7 @@ export const DifficultyConfirmModal: React.FC<DifficultyConfirmModalProps> = ({
   if (!isOpen || !targetDifficulty) return null;
 
   const difficultyLabel = getDifficultyLabel(targetDifficulty);
+  const boardSizeLabel = getBoardSizeLabel(targetBoardSize);
 
   return (
     <div
@@ -83,7 +94,8 @@ export const DifficultyConfirmModal: React.FC<DifficultyConfirmModalProps> = ({
         </h2>
 
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-          Você tem uma partida em andamento. Deseja descartar o progresso atual e iniciar um novo jogo no nível{' '}
+          Você tem uma partida em andamento. Deseja descartar o progresso atual e iniciar um novo jogo{' '}
+          <span className="font-semibold text-slate-800 dark:text-slate-200">{boardSizeLabel}</span> no nível{' '}
           <span className="font-semibold text-slate-800 dark:text-slate-200">{difficultyLabel}</span>?
         </p>
 

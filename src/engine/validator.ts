@@ -1,39 +1,80 @@
-import { RawNumericMatrix } from '../types/sudoku.types';
+import { BoardSize, CellValue, RawNumericMatrix } from '../types/sudoku.types';
+import { DEFAULT_BOARD_SIZE, getBoardConfig, resolveBoardSize } from './boardConfig';
 
 /**
- * Determines whether two cells share the same row, col or 3x3 box.
+ * Determines whether two cells share the same row, column, or box.
  */
-export function areCellsPeers(r1: number, c1: number, r2: number, c2: number): boolean {
+export function areCellsPeers(
+  r1: number,
+  c1: number,
+  r2: number,
+  c2: number,
+  boardSize: BoardSize = DEFAULT_BOARD_SIZE
+): boolean {
   if (r1 === r2 && c1 === c2) return false;
   if (r1 === r2 || c1 === c2) return true;
-  return Math.floor(r1 / 3) === Math.floor(r2 / 3) && Math.floor(c1 / 3) === Math.floor(c2 / 3);
+  const { boxRows, boxCols } = getBoardConfig(boardSize);
+  return (
+    Math.floor(r1 / boxRows) === Math.floor(r2 / boxRows) &&
+    Math.floor(c1 / boxCols) === Math.floor(c2 / boxCols)
+  );
+}
+
+function recordUnitConflicts(
+  entries: readonly { readonly value: CellValue; readonly key: string }[],
+  conflictKeys: Set<string>
+): void {
+  const firstSeen = new Map<CellValue, string>();
+  for (const { value, key } of entries) {
+    if (value === 0) continue;
+    const existing = firstSeen.get(value);
+    if (existing !== undefined) {
+      conflictKeys.add(existing);
+      conflictKeys.add(key);
+    } else {
+      firstSeen.set(value, key);
+    }
+  }
 }
 
 /**
- * Identifies all cells that conflict with another cell on row, column or box.
- *
- * @example
- * ```ts
- * const invalidKeys = findConflictCells(currentGrid);
- * ```
+ * Identifies all cells that conflict with another cell in the same row, column, or box.
  */
 export function findConflictCells(grid: RawNumericMatrix): Set<string> {
+  const config = getBoardConfig(resolveBoardSize(grid.length));
+  const { size, boxRows, boxCols, boxGridRows, boxGridCols } = config;
   const conflictKeys = new Set<string>();
 
-  for (let r1 = 0; r1 < 9; r1++) {
-    for (let c1 = 0; c1 < 9; c1++) {
-      const val1 = grid[r1][c1];
-      if (val1 === 0) continue;
+  // Rows
+  for (let r = 0; r < size; r++) {
+    const entries: { readonly value: CellValue; readonly key: string }[] = [];
+    for (let c = 0; c < size; c++) {
+      entries.push({ value: grid[r][c], key: `${r},${c}` });
+    }
+    recordUnitConflicts(entries, conflictKeys);
+  }
 
-      for (let r2 = 0; r2 < 9; r2++) {
-        for (let c2 = 0; c2 < 9; c2++) {
-          if (!areCellsPeers(r1, c1, r2, c2)) continue;
-          if (grid[r2][c2] === val1) {
-            conflictKeys.add(`${r1},${c1}`);
-            conflictKeys.add(`${r2},${c2}`);
-          }
+  // Columns
+  for (let c = 0; c < size; c++) {
+    const entries: { readonly value: CellValue; readonly key: string }[] = [];
+    for (let r = 0; r < size; r++) {
+      entries.push({ value: grid[r][c], key: `${r},${c}` });
+    }
+    recordUnitConflicts(entries, conflictKeys);
+  }
+
+  // Boxes
+  for (let boxRow = 0; boxRow < boxGridRows; boxRow++) {
+    for (let boxCol = 0; boxCol < boxGridCols; boxCol++) {
+      const startRow = boxRow * boxRows;
+      const startCol = boxCol * boxCols;
+      const entries: { readonly value: CellValue; readonly key: string }[] = [];
+      for (let r = startRow; r < startRow + boxRows; r++) {
+        for (let c = startCol; c < startCol + boxCols; c++) {
+          entries.push({ value: grid[r][c], key: `${r},${c}` });
         }
       }
+      recordUnitConflicts(entries, conflictKeys);
     }
   }
 
@@ -41,14 +82,18 @@ export function findConflictCells(grid: RawNumericMatrix): Set<string> {
 }
 
 /**
- * Verifies if the board is completely filled without any invalid cells.
+ * Verifies whether the board is completely filled and matches the solution grid.
  */
 export function isBoardCompletedSuccessfully(
   grid: RawNumericMatrix,
   solutionGrid: RawNumericMatrix
 ): boolean {
-  for (let r = 0; r < 9; r++) {
-    for (let c = 0; c < 9; c++) {
+  const size = grid.length;
+  if (size === 0 || solutionGrid.length !== size) return false;
+
+  for (let r = 0; r < size; r++) {
+    if (grid[r].length !== size || solutionGrid[r].length !== size) return false;
+    for (let c = 0; c < size; c++) {
       if (grid[r][c] === 0) return false;
       if (grid[r][c] !== solutionGrid[r][c]) return false;
     }

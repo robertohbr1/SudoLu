@@ -30,7 +30,7 @@ const GAME_TIPS: readonly TipCardItem[] = [
     icon: <Keyboard className="w-5 h-5 text-emerald-500" />,
     title: 'Atalhos de Teclado no PC',
     description:
-      'Use 1–9 para preencher, N para alternar o modo Lápis, Setas do teclado para navegar, Ctrl+Z para desfazer e H para receber uma Dica inteligente.',
+      'Use 1–9 (e A–C no 12×12, A–G no 16×16) para preencher, N para alternar o modo Lápis, Setas do teclado para navegar, Ctrl+Z para desfazer e H para receber uma Dica inteligente.',
   },
 ];
 

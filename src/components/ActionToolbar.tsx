@@ -1,7 +1,16 @@
 import React from 'react';
 import { Undo2, Redo2, Eraser, Edit3, Lightbulb, ListPlus, Trash2 } from 'lucide-react';
+import { BoardSize } from '../types/sudoku.types';
+import { DEFAULT_BOARD_SIZE } from '../engine/boardConfig';
+
+const TOOLBAR_MAX_WIDTH_CLASSES: Record<BoardSize, string> = {
+  9: 'max-w-[500px]',
+  12: 'max-w-[580px]',
+  16: 'max-w-[680px]',
+};
 
 interface ActionToolbarProps {
+  readonly boardSize?: BoardSize;
   readonly isPencilMode: boolean;
   readonly isEraserMode: boolean;
   readonly canUndo: boolean;
@@ -16,6 +25,7 @@ interface ActionToolbarProps {
 }
 
 export const ActionToolbar: React.FC<ActionToolbarProps> = ({
+  boardSize = DEFAULT_BOARD_SIZE,
   isPencilMode,
   isEraserMode,
   canUndo,
@@ -29,7 +39,7 @@ export const ActionToolbar: React.FC<ActionToolbarProps> = ({
   onClearCandidates,
 }) => {
   return (
-    <div className="w-full max-w-[500px] mx-auto flex items-center justify-between gap-1 sm:gap-2 px-1">
+    <div className={`w-full ${TOOLBAR_MAX_WIDTH_CLASSES[boardSize]} mx-auto flex items-center justify-between gap-1 sm:gap-2 px-1`}>
       <button
         onClick={onUndo}
         disabled={!canUndo}

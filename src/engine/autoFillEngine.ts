@@ -58,8 +58,8 @@ export function findSingleCandidateTargets(
   showAutoCandidates: boolean
 ): SingleCandidateTarget[] {
   const targets: SingleCandidateTarget[] = [];
-  for (let r = 0; r < 9; r++) {
-    for (let c = 0; c < 9; c++) {
+  for (let r = 0; r < board.length; r++) {
+    for (let c = 0; c < board[r].length; c++) {
       const cell = board[r][c];
       if (cell.isGiven || cell.currentValue !== 0) continue;
       const candidates = resolveVisibleCandidates(cell, showAutoCandidates);

@@ -1,10 +1,16 @@
 import React from 'react';
-import { SudokuCellModel, SudokuDigit } from '../types/sudoku.types';
+import { BoardSize, SudokuCellModel, SudokuDigit } from '../types/sudoku.types';
 import { GamePreferenceSettings } from '../types/settings.types';
+import {
+  DEFAULT_BOARD_SIZE,
+  formatSudokuDigit,
+  getBoardConfig,
+} from '../engine/boardConfig';
 
 export type CandidateVisualState = 'hidden' | 'matched' | 'single' | 'normal';
 
 interface SudokuCellProps {
+  readonly boardSize?: BoardSize;
   readonly cell: SudokuCellModel;
   readonly isSelected: boolean;
   readonly isPeer: boolean;
@@ -15,7 +21,23 @@ interface SudokuCellProps {
   readonly onContextMenu: (row: number, col: number) => void;
 }
 
-const DIGIT_POSITIONS: readonly SudokuDigit[] = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const VALUE_TEXT_CLASSES: Record<BoardSize, string> = {
+  9: 'text-xl sm:text-2xl md:text-3xl',
+  12: 'text-base sm:text-xl md:text-2xl',
+  16: 'text-xs sm:text-base md:text-lg',
+};
+
+const CANDIDATE_GRID_CLASSES: Record<BoardSize, string> = {
+  9: 'grid-cols-3 grid-rows-3 p-0.5 gap-[1px]',
+  12: 'grid-cols-4 grid-rows-3 p-[1px] gap-0',
+  16: 'grid-cols-4 grid-rows-4 p-[1px] gap-0',
+};
+
+const CANDIDATE_TEXT_CLASSES: Record<BoardSize, string> = {
+  9: 'text-[9px] sm:text-[10px] md:text-xs',
+  12: 'text-[7px] sm:text-[9px] md:text-[10px]',
+  16: 'text-[6px] sm:text-[8px] md:text-[9px]',
+};
 
 const CANDIDATE_STATE_CLASSES: Record<CandidateVisualState, string> = {
   hidden: 'invisible',
@@ -49,9 +71,6 @@ function getCellBackgroundClass(
 
 /**
  * Retorna o conjunto de candidatos visíveis na célula conforme as configurações.
- *
- * @example
- * resolveActiveCandidates(cell, settings)
  */
 export function resolveActiveCandidates(
   cell: SudokuCellModel,
@@ -64,10 +83,7 @@ export function resolveActiveCandidates(
 }
 
 /**
- * Determina o estado visual de um número candidato (1-9) dentro de uma célula vazia.
- *
- * @example
- * resolveCandidateVisualState(new Set([2, 5]), 5, 5, true) // => 'matched'
+ * Determina o estado visual de um número candidato dentro de uma célula vazia.
  */
 export function resolveCandidateVisualState(
   activeCandidates: ReadonlySet<SudokuDigit>,
@@ -88,6 +104,7 @@ export function resolveCandidateVisualState(
 }
 
 export const SudokuCell: React.FC<SudokuCellProps> = ({
+  boardSize = DEFAULT_BOARD_SIZE,
   cell,
   isSelected,
   isPeer,
@@ -97,6 +114,7 @@ export const SudokuCell: React.FC<SudokuCellProps> = ({
   onClick,
   onContextMenu,
 }) => {
+  const { digits } = getBoardConfig(boardSize);
   const activeCandidates = resolveActiveCandidates(cell, settings);
   const isSingleCandidateCell = cell.currentValue === 0 && activeCandidates.size === 1;
 
@@ -122,17 +140,19 @@ export const SudokuCell: React.FC<SudokuCellProps> = ({
     >
       {cell.currentValue !== 0 ? (
         <span
-          className={`text-xl sm:text-2xl md:text-3xl font-semibold leading-none ${
+          className={`${VALUE_TEXT_CLASSES[boardSize]} font-semibold leading-none ${
             cell.isGiven
               ? 'font-bold text-slate-900 dark:text-slate-100'
               : 'text-blue-600 dark:text-blue-400'
           }`}
         >
-          {cell.currentValue}
+          {formatSudokuDigit(cell.currentValue)}
         </span>
       ) : (
-        <div className="grid grid-cols-3 grid-rows-3 w-full h-full p-0.5 gap-[1px] pointer-events-none">
-          {DIGIT_POSITIONS.map((num) => {
+        <div
+          className={`grid ${CANDIDATE_GRID_CLASSES[boardSize]} w-full h-full pointer-events-none`}
+        >
+          {digits.map((num) => {
             const visualState = resolveCandidateVisualState(
               activeCandidates,
               num,
@@ -142,9 +162,9 @@ export const SudokuCell: React.FC<SudokuCellProps> = ({
             return (
               <span
                 key={num}
-                className={`w-full h-full flex items-center justify-center text-[9px] sm:text-[10px] md:text-xs leading-none transition-transform duration-100 ${CANDIDATE_STATE_CLASSES[visualState]}`}
+                className={`w-full h-full flex items-center justify-center ${CANDIDATE_TEXT_CLASSES[boardSize]} leading-none transition-transform duration-100 ${CANDIDATE_STATE_CLASSES[visualState]}`}
               >
-                {num}
+                {formatSudokuDigit(num)}
               </span>
             );
           })}

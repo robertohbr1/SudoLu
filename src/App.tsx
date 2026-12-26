@@ -1,5 +1,6 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Header } from './components/Header';
+import { BoardSizeSelector } from './components/BoardSizeSelector';
 import { DifficultySelector } from './components/DifficultySelector';
 import { StatsBar } from './components/StatsBar';
 import { SudokuBoard } from './components/SudokuBoard';
@@ -8,7 +9,7 @@ import { NumberKeypad } from './components/NumberKeypad';
 import { useGameSettings } from './state/useGameSettings';
 import { useSudokuGame } from './state/useSudokuGame';
 import { useKeyboardShortcuts } from './utils/keyboardShortcuts';
-import { DifficultyLevel } from './types/sudoku.types';
+import { BoardSize, DifficultyLevel } from './types/sudoku.types';
 import { hasUserEnteredDigits } from './engine/gameEngine';
 
 const SettingsModal = lazy(() =>
@@ -26,11 +27,22 @@ const DifficultyConfirmModal = lazy(() =>
   }))
 );
 
+interface PendingNewGameRequest {
+  readonly difficulty: DifficultyLevel;
+  readonly boardSize: BoardSize;
+}
+
+const CONTAINER_MAX_WIDTH_CLASSES: Record<BoardSize, string> = {
+  9: 'max-w-2xl',
+  12: 'max-w-3xl',
+  16: 'max-w-4xl',
+};
+
 export const App: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const [isVictoryDismissed, setIsVictoryDismissed] = useState(false);
-  const [pendingDifficulty, setPendingDifficulty] = useState<DifficultyLevel | null>(null);
+  const [pendingNewGame, setPendingNewGame] = useState<PendingNewGameRequest | null>(null);
   const { settings, updateSetting, toggleSetting } = useGameSettings();
   const game = useSudokuGame(settings);
 
@@ -42,10 +54,11 @@ export const App: React.FC = () => {
 
   const isVictoryOpen = game.isWon && !isVictoryDismissed;
   const isAnyModalOpen =
-    isSettingsOpen || isTutorialOpen || pendingDifficulty !== null || isVictoryOpen;
+    isSettingsOpen || isTutorialOpen || pendingNewGame !== null || isVictoryOpen;
 
   useKeyboardShortcuts({
     isDisabled: isAnyModalOpen,
+    boardSize: game.boardSize,
     selectedCell: game.selectedCell,
     onSelectCell: (coord) => {
       if (settings.entryMode !== 'digit-first') {
@@ -67,44 +80,55 @@ export const App: React.FC = () => {
     );
   };
 
-  const handleSelectDifficulty = (targetDifficulty: DifficultyLevel) => {
+  const handleRequestNewGame = (targetDifficulty: DifficultyLevel, targetBoardSize: BoardSize) => {
     const isGameInProgress = hasUserEnteredDigits(game.board) && !game.isWon;
     if (isGameInProgress) {
-      setPendingDifficulty(targetDifficulty);
+      setPendingNewGame({ difficulty: targetDifficulty, boardSize: targetBoardSize });
       return;
     }
-    game.startNewGame(targetDifficulty);
+    game.startNewGame(targetDifficulty, targetBoardSize);
   };
 
-  const handleConfirmDifficultyChange = () => {
-    if (!pendingDifficulty) return;
-    const nextLevel = pendingDifficulty;
-    setPendingDifficulty(null);
-    game.startNewGame(nextLevel);
+  const handleConfirmNewGame = () => {
+    if (!pendingNewGame) return;
+    const { difficulty, boardSize } = pendingNewGame;
+    setPendingNewGame(null);
+    game.startNewGame(difficulty, boardSize);
   };
 
-  const handleCancelDifficultyChange = () => {
-    setPendingDifficulty(null);
+  const handleCancelNewGame = () => {
+    setPendingNewGame(null);
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors">
-      <div className="w-full max-w-2xl mx-auto px-3 sm:px-6 py-2 sm:py-4 flex-1 flex flex-col justify-between">
+      <div
+        className={`w-full ${CONTAINER_MAX_WIDTH_CLASSES[game.boardSize]} mx-auto px-3 sm:px-6 py-2 sm:py-4 flex-1 flex flex-col justify-between`}
+      >
         {/* Top Section */}
         <div className="space-y-3">
           <Header
+            boardSize={game.boardSize}
             isDarkMode={settings.isDarkMode}
             onToggleDarkMode={() => toggleSetting('isDarkMode')}
             onOpenSettings={() => setIsSettingsOpen(true)}
             onOpenTutorial={() => setIsTutorialOpen(true)}
             onRestart={game.restartCurrentGame}
-            onNewGame={() => handleSelectDifficulty(game.difficulty)}
+            onNewGame={() => handleRequestNewGame(game.difficulty, game.boardSize)}
           />
 
-          <DifficultySelector
-            currentDifficulty={game.difficulty}
-            onSelectDifficulty={handleSelectDifficulty}
-          />
+          <div className="flex flex-col sm:flex-row gap-2">
+            <BoardSizeSelector
+              currentSize={game.boardSize}
+              onSelectSize={(size) => handleRequestNewGame(game.difficulty, size)}
+            />
+            <div className="flex-1">
+              <DifficultySelector
+                currentDifficulty={game.difficulty}
+                onSelectDifficulty={(level) => handleRequestNewGame(level, game.boardSize)}
+              />
+            </div>
+          </div>
 
           <StatsBar
             timerSeconds={game.timerSeconds}
@@ -132,6 +156,7 @@ export const App: React.FC = () => {
         {/* Controls Section */}
         <div className="space-y-3 pb-4">
           <ActionToolbar
+            boardSize={game.boardSize}
             isPencilMode={game.isPencilMode}
             isEraserMode={game.isEraserMode}
             canUndo={game.canUndo}
@@ -169,10 +194,11 @@ export const App: React.FC = () => {
         {isVictoryOpen && (
           <VictoryModal
             isOpen={isVictoryOpen}
+            boardSize={game.boardSize}
             difficulty={game.difficulty}
             timerSeconds={game.timerSeconds}
             mistakesCount={game.mistakesCount}
-            onPlayAgain={() => game.startNewGame(game.difficulty)}
+            onPlayAgain={() => game.startNewGame(game.difficulty, game.boardSize)}
             onClose={() => setIsVictoryDismissed(true)}
           />
         )}
@@ -184,12 +210,13 @@ export const App: React.FC = () => {
           />
         )}
 
-        {pendingDifficulty !== null && (
+        {pendingNewGame !== null && (
           <DifficultyConfirmModal
-            isOpen={pendingDifficulty !== null}
-            targetDifficulty={pendingDifficulty}
-            onConfirm={handleConfirmDifficultyChange}
-            onCancel={handleCancelDifficultyChange}
+            isOpen={pendingNewGame !== null}
+            targetDifficulty={pendingNewGame.difficulty}
+            targetBoardSize={pendingNewGame.boardSize}
+            onConfirm={handleConfirmNewGame}
+            onCancel={handleCancelNewGame}
           />
         )}
       </Suspense>

@@ -1,10 +1,12 @@
 import React, { useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { Trophy, Timer, AlertTriangle, RotateCcw, X } from 'lucide-react';
-import { DifficultyLevel } from '../types/sudoku.types';
+import { BoardSize, DifficultyLevel } from '../types/sudoku.types';
+import { DEFAULT_BOARD_SIZE, getBoardConfig } from '../engine/boardConfig';
 
 interface VictoryModalProps {
   readonly isOpen: boolean;
+  readonly boardSize?: BoardSize;
   readonly difficulty: DifficultyLevel;
   readonly timerSeconds: number;
   readonly mistakesCount: number;
@@ -27,6 +29,7 @@ const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
 
 export const VictoryModal: React.FC<VictoryModalProps> = ({
   isOpen,
+  boardSize = DEFAULT_BOARD_SIZE,
   difficulty,
   timerSeconds,
   mistakesCount,
@@ -88,7 +91,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
           <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
             <div className="text-xs text-slate-400 font-medium">Dificuldade</div>
             <div className="text-base font-bold text-slate-800 dark:text-slate-100 mt-0.5">
-              {DIFFICULTY_LABELS[difficulty]}
+              {DIFFICULTY_LABELS[difficulty]} · {getBoardConfig(boardSize).label}
             </div>
           </div>
 

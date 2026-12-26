@@ -102,7 +102,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               >
                 <div className="font-semibold text-sm">Dígito Primeiro</div>
                 <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Selecione o número 1-9 e depois clique nas células para preencher rapidamente.
+                  Selecione o símbolo e depois clique nas células para preencher rapidamente.
                 </div>
               </button>
 
@@ -147,7 +147,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <SwitchItem
                 icon={<Eraser className="w-5 h-5" />}
                 title="Remoção automática de candidatos ao preencher"
-                description="Ao colocar um número em uma célula, remove esse número dos candidatos da mesma linha, coluna e bloco 3x3."
+                description="Ao colocar um número em uma célula, remove esse número dos candidatos da mesma linha, coluna e bloco."
                 checked={settings.autoEraseCandidatesOnInput}
                 onChange={() => onToggleSetting('autoEraseCandidatesOnInput')}
               />
@@ -176,7 +176,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <SwitchItem
                 icon={<CheckSquare className="w-5 h-5" />}
                 title="Destacar linha, coluna e bloco"
-                description="Ilumina a linha, coluna e bloco 3x3 da célula que estiver selecionada."
+                description="Ilumina a linha, coluna e bloco da célula que estiver selecionada."
                 checked={settings.highlightPeerCells}
                 onChange={() => onToggleSetting('highlightPeerCells')}
               />
